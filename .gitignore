@@ -1,0 +1,19 @@
+# Environnement virtuel
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Fichiers temporaires
+*.log
+.pytest_cache/
+
+# Variables sensibles
+.env
+
+# IDE
+.vscode/
+.idea/
