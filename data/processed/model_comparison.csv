@@ -1,0 +1,5 @@
+Modèle,CV accuracy (moy),CV écart-type,Test accuracy,Test F1 macro,Temps (s)
+Random Forest,0.9943,0.0048,0.9955,0.9955,1.1638
+SVM,0.9824,0.0049,0.9886,0.9887,0.2749
+XGBoost,0.9926,0.0029,0.9886,0.9885,1.6746
+KNN,0.9653,0.0121,0.9795,0.9793,0.003
