@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSense AI - Statistiques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .row{grid-template-columns:1.4fr 1fr;margin-top:16px}
+  .card h3{font-size:18px}
+  .card .sub{color:var(--mute);font-size:14px;margin:2px 0 14px}
+  .chart{position:relative;height:270px}
+  .chart.radar{height:330px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--mute);font-weight:500;font-size:13px}
+  td:first-child{font-weight:600}
+  .heat{display:grid;grid-template-columns:70px repeat(7,1fr);gap:3px;font-size:13px}
+  .heat span{display:grid;place-items:center;padding:9px 2px;border-radius:8px;font-weight:600}
+  .heat .h{color:var(--mute);font-weight:500;background:none}
+  .heat .rowl{justify-content:start;color:var(--mute);font-weight:500;background:none;padding-left:0}
+  .picker{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .picker label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .picker i{width:12px;height:12px;border-radius:50%}
+  select{padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:600 14px "Figtree",sans-serif}
+  .note{margin-top:16px;color:var(--mute);font-size:13.5px;max-width:95ch}
+  @media (max-width:1100px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="analytics">
+<main class="page">
+  <header class="topbar">
+    <div>
+      <h1>Statistiques</h1>
+      <p>Performance des modèles, variables qui comptent et profils des cultures.</p>
+    </div>
+    <span class="pill" id="api-status"><span class="dot"></span> Connexion…</span>
+  </header>
+
+  <section class="grid row">
+    <div class="card">
+      <h3>Comparaison des modèles de recommandation</h3>
+      <p class="sub">Part de bonnes réponses. L'axe commence à 95 % pour rendre les écarts visibles.</p>
+      <div class="chart"><canvas id="c-models" aria-label="Comparaison des modèles"></canvas></div>
+      <table id="t-models"></table>
+    </div>
+    <div class="card">
+      <h3>Variables les plus utiles</h3>
+      <p class="sub">Poids de chaque mesure dans la décision du modèle retenu.</p>
+      <div class="chart" style="height:340px"><canvas id="c-imp" aria-label="Importance des variables"></canvas></div>
+    </div>
+  </section>
+
+  <section class="grid row" style="grid-template-columns:1fr 1.1fr">
+    <div class="card">
+      <h3>Liens entre les mesures</h3>
+      <p class="sub">Corrélation de -1 à 1. Vert : varient ensemble. Orange : varient en sens inverse.</p>
+      <div class="heat" id="heat" role="img" aria-label="Matrice de corrélation"></div>
+    </div>
+    <div class="card">
+      <h3>Comparer deux cultures</h3>
+      <p class="sub">Conditions moyennes de chaque culture, ramenées à la valeur la plus haute du jeu de données.</p>
+      <div class="picker">
+        <label><i style="background:#17653a"></i><select id="s1" aria-label="Première culture"></select></label>
+        <label><i style="background:#d98a3d"></i><select id="s2" aria-label="Deuxième culture"></select></label>
+      </div>
+      <div class="chart radar"><canvas id="c-radar" aria-label="Profil comparé de deux cultures"></canvas></div>
+    </div>
+  </section>
+
+  <p class="note">Les scores proches de 100 % reflètent un jeu de données propre où chaque culture a un profil net. Ils ne garantissent pas la même précision sur des mesures de terrain. Le phosphore et le potassium sont liés (0,74) surtout à cause de la pomme et du raisin, qui ont les deux très élevés.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/analytics.js"></script>
+</body>
+</html>

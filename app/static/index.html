@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSense AI - Accueil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .hero{grid-template-columns:1.1fr 1fr;align-items:stretch}
+  .hero h2{font-size:clamp(32px,4.2vw,52px);margin:6px 0 16px}
+  .hero .lead{max-width:46ch;color:var(--mute);font-size:17px}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0}
+  .kpis{display:flex;gap:10px;flex-wrap:wrap}
+  .kpis .pill b{font-family:"Bricolage Grotesque",sans-serif;font-size:20px}
+
+  .demo h3{font-size:20px}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+  .presets button{border:0;cursor:pointer;font:600 14px "Figtree",sans-serif;padding:9px 16px;border-radius:999px;background:var(--pill);color:var(--ink);transition:background .2s,color .2s}
+  .presets button:hover{background:var(--mint)}
+  .presets button[aria-pressed="true"]{background:var(--green);color:#fff}
+  .gauge{position:relative;margin:8px auto 0;max-width:320px}
+  .gauge svg{width:100%;display:block}
+  .gauge .track{stroke:var(--pill)}
+  .gauge .arc{stroke:var(--green-2);transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1),stroke .3s}
+  .gauge .read{position:absolute;inset:auto 0 4px;text-align:center}
+  .gauge .read b{display:block;font:800 44px/1 "Bricolage Grotesque",sans-serif}
+  .gauge .read span{color:var(--mute);font-size:14px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .facts div{background:var(--pill);border-radius:16px;padding:10px 14px}
+  .facts small{display:block;color:var(--mute);font-size:12.5px}
+  .facts strong{font-size:15px}
+  .demo .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--mute)}
+
+  .modules{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:16px}
+  .module{display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
+  .module:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(21,34,26,.08)}
+  .module i{width:44px;height:44px;border-radius:14px;background:var(--mint);color:var(--green);display:grid;place-items:center}
+  .module i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .module h3{font-size:18px}
+  .module p{color:var(--mute);font-size:14.5px;flex:1}
+  .module a{font-weight:600;color:var(--green)}
+  .note{margin-top:16px;color:var(--mute);font-size:13.5px;max-width:90ch}
+  @media (max-width:980px){.hero{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="index">
+<main class="page">
+  <header class="topbar">
+    <div>
+      <h1>Bonjour, bienvenue sur AgriSense AI</h1>
+      <p>Les mesures de votre parcelle, transformées en décisions.</p>
+    </div>
+    <span class="pill" id="api-status"><span class="dot"></span> Connexion…</span>
+  </header>
+
+  <section class="grid hero">
+    <div class="card">
+      <h2>Quelle culture planter sur votre parcelle ?</h2>
+      <p class="lead">Renseignez l'azote, le phosphore, le potassium, le pH, la température, l'humidité et la pluie. AgriSense recommande les cultures les plus adaptées, évalue le sol et signale les valeurs inhabituelles.</p>
+      <div class="cta">
+        <a class="btn primary" href="prediction.html">Lancer une prédiction</a>
+        <a class="btn ghost" href="dashboard.html">Voir le tableau de bord</a>
+      </div>
+      <div class="kpis">
+        <span class="pill"><b id="k-parcelles">–</b> parcelles analysées</span>
+        <span class="pill"><b id="k-cultures">–</b> cultures</span>
+        <span class="pill"><b id="k-anomalies">–</b> parcelles atypiques</span>
+      </div>
+    </div>
+
+    <div class="card demo">
+      <h3>Essayez avec une parcelle type</h3>
+      <div class="presets" id="presets" role="group" aria-label="Parcelles types"></div>
+      <div class="gauge" aria-live="polite">
+        <svg viewBox="0 0 200 112" aria-hidden="true">
+          <path class="track" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="16" stroke-linecap="round"/>
+          <path class="arc" id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+        </svg>
+        <div class="read"><b id="g-value">–</b><span id="g-label">Choisissez une parcelle</span></div>
+      </div>
+      <div class="facts" id="facts" hidden>
+        <div><small>Qualité du sol</small><strong id="f-soil"></strong></div>
+        <div><small>Stress hydrique</small><strong id="f-water"></strong></div>
+        <div><small>Type de parcelle</small><strong id="f-seg"></strong></div>
+        <div><small>Fiabilité</small><span id="f-rel"></span></div>
+      </div>
+      <div class="foot"><span id="f-alt"></span><span>Chaque essai est enregistré dans l'historique.</span></div>
+    </div>
+  </section>
+
+  <section class="grid modules" aria-label="Fonctions de la plateforme">
+    <article class="card module">
+      <i><svg viewBox="0 0 24 24"><path d="M12 21c-5 0-8-3-8-8 5 0 8 2 8 8zm0 0c0-6 3-8 8-8 0 5-3 8-8 8zM12 13V4"/></svg></i>
+      <h3>Recommandation de culture</h3>
+      <p>Les trois cultures les plus adaptées, avec leur niveau de confiance. Comparaison de quatre modèles, le meilleur est retenu.</p>
+      <a href="prediction.html">Ouvrir la prédiction</a>
+    </article>
+    <article class="card module">
+      <i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i>
+      <h3>Qualité du sol et eau</h3>
+      <p>Sol classé Faible, Moyenne ou Bonne, et risque de manque d'eau, à partir des règles agronomiques du projet.</p>
+      <a href="dashboard.html">Voir le tableau de bord</a>
+    </article>
+    <article class="card module">
+      <i><svg viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H3"/></svg></i>
+      <h3>Segmentation des parcelles</h3>
+      <p>Sept groupes de parcelles aux conditions proches, pour comparer la vôtre à des profils connus.</p>
+      <a href="analytics.html">Explorer les statistiques</a>
+    </article>
+    <article class="card module">
+      <i><svg viewBox="0 0 24 24"><path d="M12 4 3 20h18zM12 10v4m0 3v.5"/></svg></i>
+      <h3>Détection d'anomalies</h3>
+      <p>Les mesures inhabituelles sont signalées pour vérification. Une alerte n'est pas une erreur : la parcelle est simplement rare.</p>
+      <a href="anomalies.html">Voir les alertes</a>
+    </article>
+  </section>
+
+  <p class="note">Les résultats sont une aide à la décision. La qualité du sol et le stress hydrique sont calculés par des règles simplifiées, pas par des analyses de laboratoire. Les scores élevés des modèles reflètent un jeu de données propre et ne garantissent pas la même précision sur des mesures de terrain.</p>
+</main>
+<script src="js/common.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>
