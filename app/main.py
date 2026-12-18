@@ -10,6 +10,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+import json
 
 import database as db
 from predict import predict_parcel, crop_model, COLS, SEGMENT_NAMES
@@ -132,6 +133,14 @@ def anomalies(limit: int = Query(20, ge=1, le=100)):
         },
         "historique": db.list_history(limit=limit, only_anomalies=True),
     }
+
+
+@app.get("/metrics")
+def metrics():
+    path = DATA / "metrics.json"
+    if not path.exists():
+        raise HTTPException(404, "Lancez d'abord : python src/export_metrics.py")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 from fastapi.staticfiles import StaticFiles
 app.mount("/", StaticFiles(directory=ROOT / "app" / "static", html=True), name="static")
