@@ -72,12 +72,15 @@ function buildRail() {
   const current = document.body.dataset.page;
   const items = NAV.map((n) =>
     n === "sep" ? '<div class="sep"></div>'
-      : `<a class="item ${n[0] === current ? "on" : ""}" href="${n[0]}.html" data-label="${n[1]}" aria-label="${n[1]}">
-           <svg viewBox="0 0 24 24">${ICONS[n[2]]}</svg></a>`).join("");
+      : `<a class="item ${n[0] === current ? "on" : ""}" href="${n[0]}.html" title="${n[1]}"${n[0] === current ? ' aria-current="page"' : ""}>
+           <svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n[2]]}</svg><span class="lbl">${n[1]}</span></a>`).join("");
   document.body.insertAdjacentHTML("afterbegin",
     `<nav class="rail" aria-label="Navigation principale">
        <a class="logo" href="index.html" aria-label="AgriSense AI">
-         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 20c-4.5 0-7-2.5-7-7 4.5 0 7 2 7 7zm0 0c0-5 2.5-7 7-7 0 4.5-2.5 7-7 7zM12 12V5"/></svg>
+         <span class="mark">
+           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 20c-4.5 0-7-2.5-7-7 4.5 0 7 2 7 7zm0 0c0-5 2.5-7 7-7 0 4.5-2.5 7-7 7zM12 12V5"/></svg>
+         </span>
+         <span class="brand">AgriSense AI</span>
        </a>${items}</nav>`);
 }
 

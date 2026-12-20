@@ -11,9 +11,15 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import json
+from pydantic import BaseModel
+from src import assistant
 
 import database as db
 from predict import predict_parcel, crop_model, COLS, SEGMENT_NAMES
+
+from fastapi.responses import Response
+from src import report
+
 
 DATA = ROOT / "data" / "processed"
 
@@ -38,6 +44,8 @@ class Parcel(BaseModel):
     ph: float = Field(ge=3, le=10)
     rainfall: float = Field(ge=0, le=500, description="mm")
 
+class Ask(BaseModel):
+    question: str
 
 @lru_cache(maxsize=1)
 def dataset() -> pd.DataFrame:
@@ -122,7 +130,8 @@ def analytics():
 @app.get("/anomalies")
 def anomalies(limit: int = Query(20, ge=1, le=100)):
     df = dataset()
-    cols = ["label", "segment_nom", "var_extreme", "z_extreme", "n_methodes", "score_iso"] + COLS
+    cols = ["label", "segment_nom", "var_extreme", "z_extreme", "n_methodes", "score_iso",
+        "anomalie_culture", "z_max_culture", "var_culture"] + COLS
     top = (df[df["anomalie_globale"]].sort_values("score_iso", ascending=False)
              .head(limit)[cols].round(3))
     return {
@@ -142,5 +151,21 @@ def metrics():
         raise HTTPException(404, "Lancez d'abord : python src/export_metrics.py")
     return json.loads(path.read_text(encoding="utf-8"))
 
+#-------assistant
+@app.post("/assistant")
+def assistant_route(body: Ask):
+    return {"answer": assistant.answer(body.question[:500])}
+
+@app.get("/report/{pred_id}")
+def report_pdf(pred_id: int):
+    rec = db.get_one(pred_id)
+    if rec is None:
+        raise HTTPException(404, "Prédiction introuvable")
+    pdf = report.build_report(rec, dataset())
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="rapport-agrisense-{pred_id}.pdf"'})
+
 from fastapi.staticfiles import StaticFiles
 app.mount("/", StaticFiles(directory=ROOT / "app" / "static", html=True), name="static")
+
+

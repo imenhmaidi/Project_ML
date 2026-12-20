@@ -99,7 +99,10 @@ function render(r) {
       <div><small>Type de parcelle</small><strong>${r.segment.name}</strong></div>
       <div><small>Valeurs inhabituelles</small><strong>${r.anomaly.is_anomaly ? "Oui" : "Non"} (score ${r.anomaly.score})</strong></div>
     </div>
-    <p class="saved">Enregistré dans l'historique (n° ${r.id}). <a href="history.html">Voir l'historique</a></p>`;
-  requestAnimationFrame(() => document.querySelectorAll(".crop i").forEach((i) => (i.style.width = i.dataset.w + "%")));
+    <p class="saved">Enregistré dans l'historique (n° ${r.id}). <a href="history.html">Voir l'historique</a></p>
+    <div class="result-actions">
+      <a class="btn primary" href="${API}/report/${r.id}" download>Télécharger le PDF</a>
+    </div>`;
+      requestAnimationFrame(() => document.querySelectorAll(".crop i").forEach((i) => (i.style.width = i.dataset.w + "%")));
   if (matchMedia("(max-width:1000px)").matches) $("result").scrollIntoView({ behavior: "smooth" });
 }

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSense AI - Historique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .kpi b{display:block;font:800 38px/1 "Bricolage Grotesque",sans-serif;margin-bottom:6px}
+  .kpi span{color:var(--mute);font-size:14px}
+
+  .three{grid-template-columns:1.4fr 1fr 1fr;margin-top:16px}
+  .card h2{font-size:20px;margin-bottom:4px}
+  .card .sub{color:var(--mute);font-size:14px;margin-bottom:16px;max-width:60ch}
+
+  .days{display:flex;align-items:flex-end;gap:3px;height:120px}
+  .days i{flex:1;min-width:4px;background:var(--green-2);border-radius:6px 6px 2px 2px;min-height:4px;transition:height .5s cubic-bezier(.2,.8,.2,1)}
+  .days i:hover{background:var(--green)}
+  .axis{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;margin-top:8px}
+
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:10px;font-size:14px}
+  .bar .t{height:12px;background:var(--pill);border-radius:999px;overflow:hidden}
+  .bar .t i{display:block;height:100%;background:var(--green-2);border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .bar.warn .t i{background:var(--warn)}
+  .bar.bad .t i{background:var(--bad)}
+  .bar em{font-style:normal;font-weight:600;text-align:right}
+
+  .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+  .tools select{font:500 14px "Figtree",sans-serif;color:var(--ink);background:var(--pill);border:0;border-radius:999px;padding:10px 16px}
+  .tools .count{margin-left:auto;color:var(--mute);font-size:14px}
+  .toggle{border:0;cursor:pointer;font:600 14px "Figtree",sans-serif;padding:10px 16px;border-radius:999px;background:var(--pill);color:var(--ink);transition:background .2s,color .2s}
+  .toggle:hover{background:var(--mint)}
+  .toggle[aria-pressed="true"]{background:var(--green);color:#fff}
+
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+  tr.row{cursor:pointer}
+  tr.row:hover td{background:var(--pill)}
+  tr.row:focus-visible{outline-offset:-3px}
+  .muted-s{color:var(--mute);font-size:13px}
+
+  .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--mute)}
+  .pager .btn{padding:9px 16px;font-size:14px}
+  .pager .btn[disabled]{opacity:.45;cursor:default;transform:none}
+
+  dialog{margin:auto;max-height:90vh;overflow:auto;border:0;border-radius:var(--r);padding:0;width:min(560px,92vw);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(21,34,26,.25)}
+  dialog::backdrop{background:rgba(21,34,26,.45)}
+  .dlg{padding:26px}
+  .dlg header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+  .dlg h3{font-size:22px}
+  .dlg .x{border:0;background:var(--pill);width:36px;height:36px;border-radius:12px;cursor:pointer;font-size:18px;color:var(--ink)}
+  .dlg .badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:16px}
+  .vals div{background:var(--pill);border-radius:14px;padding:8px 12px}
+  .vals small{display:block;color:var(--mute);font-size:12.5px}
+  .vals strong{font-size:15px}
+  .dlg h4{font:700 15px "Bricolage Grotesque",sans-serif;margin:4px 0 8px}
+  .dlg .actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .btn.danger{background:var(--bad-bg);color:var(--bad)}
+  .btn.danger.sure{background:var(--bad);color:#fff}
+
+  .empty{color:var(--mute);padding:22px 0;text-align:center}
+  .err{background:var(--bad-bg);color:var(--bad);border-radius:16px;padding:14px 18px;margin-bottom:16px;font-weight:500}
+
+  @media (max-width:980px){.three{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="history">
+<main class="page">
+  <header class="topbar">
+    <div>
+      <h1>Historique</h1>
+      <p>Toutes les prédictions que vous avez lancées, de la plus récente à la plus ancienne.</p>
+    </div>
+    <span class="pill" id="api-status"><span class="dot"></span> Connexion…</span>
+  </header>
+
+  <div class="err" id="error" hidden></div>
+
+  <section class="grid kpis" aria-label="Chiffres clés">
+    <div class="card kpi"><b id="k-total">–</b><span>prédictions enregistrées</span></div>
+    <div class="card kpi"><b id="k-week">–</b><span>sur les 7 derniers jours</span></div>
+    <div class="card kpi"><b id="k-top">–</b><span>culture la plus recommandée</span></div>
+    <div class="card kpi"><b id="k-anom">–</b><span id="k-anom-l">parcelles atypiques</span></div>
+  </section>
+
+  <section class="grid three">
+    <div class="card">
+      <h2>Activité</h2>
+      <p class="sub">Prédictions par jour, sur les 30 derniers jours actifs.</p>
+      <div class="days" id="days" role="img" aria-label="Prédictions par jour"></div>
+      <div class="axis"><span id="d-from"></span><span id="d-to"></span></div>
+    </div>
+    <div class="card">
+      <h2>Cultures recommandées</h2>
+      <p class="sub">Les plus fréquentes.</p>
+      <div class="bars" id="bars-crops"></div>
+    </div>
+    <div class="card">
+      <h2>Qualité du sol</h2>
+      <p class="sub">Répartition de vos essais.</p>
+      <div class="bars" id="bars-soil"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Vos prédictions</h2>
+    <p class="sub">Cliquez une ligne pour voir le détail ou la supprimer.</p>
+    <div class="tools">
+      <button class="toggle" id="f-anom" aria-pressed="false">Atypiques seulement</button>
+      <select id="f-limit" aria-label="Lignes par page">
+        <option value="10">10 par page</option>
+        <option value="25">25 par page</option>
+        <option value="50">50 par page</option>
+      </select>
+      <button class="btn ghost" id="export" style="padding:9px 16px;font-size:14px">Exporter la page en CSV</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>N°</th><th>Date</th><th>Culture</th><th>Confiance</th><th>Sol</th><th>Eau</th><th>Groupe</th><th>Statut</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="empty" hidden></p>
+    <div class="pager">
+      <button class="btn ghost" id="prev">Précédent</button>
+      <span id="page"></span>
+      <button class="btn ghost" id="next">Suivant</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg" id="dlg-body"></div>
+</dialog>
+
+<script src="js/common.js"></script>
+<script src="js/history.js"></script>
+</body>
+</html>

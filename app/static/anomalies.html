@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSense AI - Anomalies</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .kpi b{display:block;font:800 38px/1 "Bricolage Grotesque",sans-serif;margin-bottom:6px}
+  .kpi span{color:var(--mute);font-size:14px}
+
+  .two{grid-template-columns:1fr 1fr;margin-top:16px}
+  .card h2{font-size:20px;margin-bottom:4px}
+  .card .sub{color:var(--mute);font-size:14px;margin-bottom:16px;max-width:60ch}
+
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .bar{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:10px;font-size:14px}
+  .bar .t{height:12px;background:var(--pill);border-radius:999px;overflow:hidden}
+  .bar .t i{display:block;height:100%;background:var(--green-2);border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .bar.alt .t i{background:var(--warn)}
+  .bar em{font-style:normal;font-weight:600;text-align:right}
+
+  .how{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .how div{background:var(--pill);border-radius:18px;padding:16px 18px}
+  .how h3{font-size:16px;margin-bottom:6px}
+  .how p{color:var(--mute);font-size:14px}
+
+  .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+  .tools select,.tools input{font:500 14px "Figtree",sans-serif;color:var(--ink);background:var(--pill);border:0;border-radius:999px;padding:10px 16px}
+  .tools input{min-width:200px}
+  .tools .count{margin-left:auto;color:var(--mute);font-size:14px}
+
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr.row{cursor:pointer}
+  tr.row:hover td{background:var(--pill)}
+  tr.row:focus-visible{outline-offset:-3px}
+  td .z{display:flex;align-items:center;gap:8px}
+  td .z .t{width:70px;height:8px;border-radius:999px;background:var(--pill);overflow:hidden}
+  td .z .t i{display:block;height:100%;background:var(--bad);border-radius:999px}
+  tr.detail td{background:var(--pill);padding:14px 18px}
+  .vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+  .vals div{background:var(--card);border-radius:14px;padding:8px 12px}
+  .vals div.hot{box-shadow:0 0 0 2px var(--bad)}
+  .vals small{display:block;color:var(--mute);font-size:12.5px}
+  .vals strong{font-size:15px}
+
+  .hist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .hist .it{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--pill);border-radius:16px;padding:10px 16px;font-size:14px}
+  .hist .it .meta{color:var(--mute);margin-left:auto;font-size:13px}
+  .empty{color:var(--mute);padding:18px 0;text-align:center}
+  .err{background:var(--bad-bg);color:var(--bad);border-radius:16px;padding:14px 18px;margin-bottom:16px;font-weight:500}
+
+  @media (max-width:980px){.two,.how{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="anomalies">
+<main class="page">
+  <header class="topbar">
+    <div>
+      <h1>Anomalies</h1>
+      <p>Les parcelles dont les mesures sortent de l'ordinaire, à vérifier avant de s'y fier.</p>
+    </div>
+    <span class="pill" id="api-status"><span class="dot"></span> Connexion…</span>
+  </header>
+
+  <div class="err" id="error" hidden></div>
+
+  <section class="grid kpis" aria-label="Chiffres clés">
+    <div class="card kpi"><b id="k-total">–</b><span>parcelles signalées dans le jeu de données</span></div>
+    <div class="card kpi"><b id="k-part">–</b><span>part des parcelles analysées</span></div>
+    <div class="card kpi"><b id="k-top">–</b><span>culture la plus concernée</span></div>
+    <div class="card kpi"><b id="k-hist">–</b><span>alertes dans votre historique</span></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>Cultures les plus concernées</h2>
+      <p class="sub">Nombre de parcelles signalées, par culture.</p>
+      <div class="bars" id="bars-culture"></div>
+    </div>
+    <div class="card">
+      <h2>Ce qui sort du lot</h2>
+      <p class="sub">Variable la plus extrême, parmi les parcelles listées ci-dessous.</p>
+      <div class="bars" id="bars-var"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Comment une parcelle est signalée</h2>
+    <div class="how">
+      <div>
+        <h3>Anomalie globale</h3>
+        <p>Trois méthodes (Isolation Forest, LOF, Elliptic Envelope) comparent la parcelle à toutes les autres. Elle est signalée si au moins deux méthodes sont d'accord.</p>
+      </div>
+      <div>
+        <h3>Écart à sa culture</h3>
+        <p>Quand la colonne est disponible, l'écart est mesuré par rapport aux parcelles de la même culture. Au-delà de 3 écarts-types, une erreur de saisie est plausible.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Parcelles du jeu de données</h2>
+    <p class="sub">Classées de la plus isolée à la moins isolée. Cliquez une ligne pour voir toutes ses mesures.</p>
+    <div class="tools">
+      <select id="f-limit" aria-label="Nombre de parcelles">
+        <option value="20">20 parcelles</option>
+        <option value="50">50 parcelles</option>
+        <option value="100">100 parcelles</option>
+      </select>
+      <select id="f-culture" aria-label="Filtrer par culture"><option value="">Toutes les cultures</option></select>
+      <select id="f-accord" aria-label="Filtrer par accord des méthodes">
+        <option value="">Tous les accords</option>
+        <option value="3">3 méthodes sur 3</option>
+        <option value="2">2 méthodes sur 3</option>
+      </select>
+      <input id="f-search" type="search" placeholder="Rechercher un groupe…" aria-label="Rechercher">
+      <span class="count" id="count"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Culture</th><th>Groupe</th><th>Variable extrême</th><th>Écart</th><th>Accord</th><th>Score</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="empty" hidden>Aucune parcelle ne correspond à ces filtres. Élargissez la sélection.</p>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>Vos prédictions signalées</h2>
+    <p class="sub">Les essais de votre historique dont les mesures sont inhabituelles.</p>
+    <div class="hist" id="hist"></div>
+    <p class="empty" id="hist-empty" hidden>Aucune alerte dans votre historique. <a href="prediction.html" style="color:var(--green);font-weight:600">Lancer une prédiction</a></p>
+  </section>
+
+  <p class="note muted" style="margin-top:16px;font-size:13.5px;max-width:90ch">Une alerte n'est pas une erreur : la parcelle est simplement rare. Environ 5 % des parcelles sont signalées par construction, ce seuil est un choix et non une mesure.</p>
+</main>
+<script src="js/common.js"></script>
+<script src="js/anomalies.js"></script>
+</body>
+</html>

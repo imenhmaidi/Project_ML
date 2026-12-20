@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriSense AI - Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .wrap{grid-template-columns:320px 1fr;align-items:start}
+  .side{text-align:center;position:sticky;top:26px}
+  .avatar{width:100%;max-width:240px;margin:0 auto;display:block}
+  .eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+  .mouth{transform-box:fill-box;transform-origin:center;transform:scaleY(.35)}
+  .ring{opacity:0;transform-box:fill-box;transform-origin:center}
+  .leaf{transform-box:fill-box;transform-origin:50% 100%}
+  .braid{transform-box:fill-box;transform-origin:50% 0}
+  .brow{transition:transform .25s}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  @keyframes talk{0%,100%{transform:scaleY(.35)}30%{transform:scaleY(1.6)}60%{transform:scaleY(.7)}80%{transform:scaleY(1.3)}}
+  @keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+  @keyframes pulse{0%{opacity:.8;transform:scale(.96)}100%{opacity:0;transform:scale(1.08)}}
+  [data-state="speaking"] .mouth{animation:talk .42s infinite}
+  [data-state="thinking"] .leaf{animation:sway 1s infinite}
+  [data-state="thinking"] .braid{animation:sway 1.4s infinite}
+  [data-state="listening"] .ring{opacity:1;animation:pulse 1.2s infinite}
+  [data-state="listening"] .mouth{transform:scaleY(.8)}
+  [data-state="listening"] .brow{transform:translateY(-2px)}
+  .state{margin-top:10px;font-weight:600;color:var(--green)}
+  .side .ctrl{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+
+  .chat{display:flex;flex-direction:column;gap:14px;min-height:440px}
+  .msgs{flex:1;display:flex;flex-direction:column;gap:10px;max-height:46vh;min-height:240px;overflow-y:auto;padding-right:4px}
+  .m{max-width:82%;padding:11px 16px;border-radius:18px;font-size:15px;line-height:1.5}
+  .m.bot{background:var(--pill);border-bottom-left-radius:6px;align-self:flex-start}
+  .m.me{background:var(--green);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chips button{border:0;cursor:pointer;font:600 14px "Figtree",sans-serif;padding:9px 16px;border-radius:999px;background:var(--mint);color:var(--green);transition:background .2s,color .2s}
+  .chips button:hover{background:var(--green);color:#fff}
+  .compose{display:flex;gap:8px}
+  .compose input{flex:1;font:500 15px "Figtree",sans-serif;color:var(--ink);background:var(--pill);border:0;border-radius:999px;padding:13px 20px}
+  .mic[aria-pressed="true"]{background:var(--bad);color:#fff}
+  .hint{color:var(--mute);font-size:13px}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr}.side{position:static}.avatar{max-width:160px}}
+</style>
+</head>
+<body data-page="assistant">
+<main class="page">
+  <header class="topbar">
+    <div>
+      <h1>Assistant</h1>
+      <p>Posez votre question à voix haute ou par écrit. Je réponds à partir de vos données.</p>
+    </div>
+    <span class="pill" id="api-status"><span class="dot"></span> Connexion…</span>
+  </header>
+
+  <section class="grid wrap">
+    <div class="card side" data-state="idle" id="side">
+      <svg class="avatar" viewBox="0 0 200 200" role="img" aria-label="Avatar de l'assistante, une agricultrice">
+        <circle class="ring" cx="100" cy="108" r="90" fill="none" stroke="#2e9a57" stroke-width="3"/>
+        <path d="M34 200C34 172 62 162 100 162C138 162 166 172 166 200Z" fill="#2e9a57"/>
+        <path d="M70 166L130 166L136 200L64 200Z" fill="#4a6f96"/>
+        <rect x="66" y="162" width="9" height="38" rx="3" fill="#4a6f96"/>
+        <rect x="125" y="162" width="9" height="38" rx="3" fill="#4a6f96"/>
+        <circle cx="70" cy="178" r="3.5" fill="#d9a441"/>
+        <circle cx="130" cy="178" r="3.5" fill="#d9a441"/>
+        <ellipse cx="100" cy="108" rx="50" ry="57" fill="#5a3825"/>
+        <g class="braid">
+          <ellipse cx="148" cy="130" rx="8" ry="10" fill="#5a3825"/>
+          <ellipse cx="150" cy="146" rx="7.5" ry="9" fill="#5a3825"/>
+          <ellipse cx="151" cy="161" rx="7" ry="8" fill="#5a3825"/>
+          <circle cx="151" cy="171" r="5" fill="#17653a"/>
+        </g>
+        <rect x="89" y="146" width="22" height="20" rx="6" fill="#e0b08a"/>
+        <ellipse cx="100" cy="108" rx="44" ry="54" fill="#f1c9a5"/>
+        <path d="M57 98Q60 86 77 83Q67 94 62 114Z" fill="#5a3825"/>
+        <path d="M143 98Q140 86 123 83Q133 94 138 114Z" fill="#5a3825"/>
+        <path class="brow" d="M71 98Q81 91 93 96" fill="none" stroke="#3d2516" stroke-width="3.5" stroke-linecap="round"/>
+        <path class="brow" d="M107 96Q119 91 129 98" fill="none" stroke="#3d2516" stroke-width="3.5" stroke-linecap="round"/>
+        <ellipse cx="68" cy="124" rx="8" ry="5.5" fill="#f0a595" opacity=".6"/>
+        <ellipse cx="132" cy="124" rx="8" ry="5.5" fill="#f0a595" opacity=".6"/>
+        <g class="eye">
+          <path d="M73 110Q82 101 91 110Q82 118 73 110Z" fill="#fff"/>
+          <circle cx="82" cy="109.5" r="4.6" fill="#6b4226"/>
+          <circle cx="82" cy="109.5" r="2.2" fill="#15221a"/>
+          <circle cx="83.6" cy="107.8" r="1.2" fill="#fff"/>
+          <path d="M72 110Q82 100 92 110" fill="none" stroke="#15221a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M72.5 109.5L69.5 106.5" stroke="#15221a" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g class="eye">
+          <path d="M109 110Q118 101 127 110Q118 118 109 110Z" fill="#fff"/>
+          <circle cx="118" cy="109.5" r="4.6" fill="#6b4226"/>
+          <circle cx="118" cy="109.5" r="2.2" fill="#15221a"/>
+          <circle cx="119.6" cy="107.8" r="1.2" fill="#fff"/>
+          <path d="M108 110Q118 100 128 110" fill="none" stroke="#15221a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M127.5 109.5L130.5 106.5" stroke="#15221a" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <path d="M98 118Q100 123 102 118" fill="none" stroke="#c98f68" stroke-width="2" stroke-linecap="round"/>
+        <ellipse class="mouth" cx="100" cy="136" rx="10" ry="8" fill="#15221a"/>
+        <ellipse cx="100" cy="75" rx="86" ry="13" fill="#e8c46a" stroke="#b58a2e" stroke-width="2"/>
+        <path d="M60 75C60 41 78 29 100 29C122 29 140 41 140 75Z" fill="#f0d27f" stroke="#b58a2e" stroke-width="2"/>
+        <path d="M60 65Q100 77 140 65L140 75Q100 87 60 75Z" fill="#17653a"/>
+        <g class="leaf">
+          <path d="M124 75C124 65 126 57 128 49" fill="none" stroke="#2e9a57" stroke-width="2.5" stroke-linecap="round"/>
+          <ellipse cx="128" cy="48" rx="3" ry="6" fill="#d9a441"/>
+          <ellipse cx="123" cy="55" rx="2.6" ry="5.5" fill="#d9a441" transform="rotate(-25 123 55)"/>
+          <ellipse cx="133" cy="55" rx="2.6" ry="5.5" fill="#d9a441" transform="rotate(25 133 55)"/>
+        </g>
+      </svg>
+      <div class="state" id="state">Prêt</div>
+      <div class="ctrl">
+        <button class="btn ghost" id="mute" aria-pressed="false">Couper la voix</button>
+      </div>
+    </div>
+
+    <div class="card chat">
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form class="compose" id="form">
+        <input id="q" autocomplete="off" placeholder="Écrivez votre question…" aria-label="Votre question" maxlength="500">
+        <button type="button" class="btn ghost mic" id="mic" aria-pressed="false" aria-label="Parler">Parler</button>
+        <button class="btn primary" type="submit">Envoyer</button>
+      </form>
+      <p class="hint" id="hint">Conseils indicatifs, ils ne remplacent pas une analyse de sol.</p>
+    </div>
+  </section>
+</main>
+<script src="js/common.js"></script>
+<script src="js/assistant.js"></script>
+</body>
+</html>
